@@ -1,0 +1,62 @@
+@startuml
+title Diagramme de séquence : obtenir le Top 10
+
+' ---- Style : compact et net ----
+skinparam dpi 150
+skinparam shadowing false
+skinparam defaultFontSize 13
+skinparam maxMessageSize 160
+skinparam sequence {
+  ParticipantBackgroundColor white
+  ParticipantBorderColor #555555
+  ArrowColor #555555
+  LifeLineBorderColor #999999
+  GroupBorderColor #888888
+}
+hide footbox
+autonumber
+
+actor Utilisateur
+participant Navigateur
+participant "server.js" as Server
+participant MusicService
+participant "provider\n(Apple ou Deezer)" as Provider
+participant "API externe" as API
+
+== Démarrage : injection de dépendances ==
+Server -> MusicService : new MusicService({ apple, deezer })
+
+== Requête ==
+Utilisateur -> Navigateur : choisit un onglet
+Navigateur -> Server : GET /?provider=nom
+Server -> MusicService : getTop(nom)
+
+alt provider inconnu
+  MusicService --> Server : Error (404)
+  Server --> Navigateur : page d'erreur 404
+else provider connu
+  MusicService -> Provider : getTop(10)
+
+  opt cache absent ou périmé (> 10 min)
+    Provider -> Provider : fetchTop(10)
+    Provider -> API : requête HTTPS
+    alt source disponible
+      API --> Provider : JSON
+      Provider -> Provider : crée les Song, met en cache
+    else erreur
+      Provider -> Provider : garde l'ancien cache s'il existe
+    end
+  end
+
+  alt aucune chanson disponible
+    Provider --> MusicService : throw Error
+    MusicService --> Server : Error (502)
+    Server --> Navigateur : page d'erreur 502
+  else Song[] reçues
+    Provider --> MusicService : Song[]
+    MusicService --> Server : Song[]
+    Server -> MusicService : listProviders()
+    Server --> Navigateur : page HTML (200)
+  end
+end
+@enduml

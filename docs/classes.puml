@@ -1,0 +1,51 @@
+@startuml
+title Diagramme de classes
+
+' ---- Style : compact et net ----
+skinparam dpi 150
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam class {
+  BackgroundColor white
+  BorderColor #555555
+  ArrowColor #555555
+}
+hide empty members
+hide circle
+
+class "server.js" as Server
+
+class MusicService {
+  - providers : { nom → IMusicProvider }
+  + MusicService(providers)
+  + listProviders() : string[]
+  + getTop(nom) : Promise<Song[]>
+}
+
+abstract class IMusicProvider <<interface>> {
+  - cache
+  + getTop(limit) : Promise<Song[]>
+  # {abstract} fetchTop(limit) : Promise<Song[]>
+}
+
+class AppleRSSProvider {
+  # fetchTop(limit)
+}
+
+class DeezerProvider {
+  # fetchTop(limit)
+}
+
+class Song {
+  + rank
+  + title
+  + artist
+  + image
+}
+
+Server ..> MusicService : crée et injecte\nles providers
+MusicService o--> "1..*" IMusicProvider
+IMusicProvider <|-- AppleRSSProvider
+IMusicProvider <|-- DeezerProvider
+IMusicProvider ..> Song
+@enduml

@@ -1,0 +1,31 @@
+@startuml
+title Diagramme de composants
+
+' ---- Style : compact et net ----
+skinparam dpi 150
+skinparam componentStyle uml2
+skinparam shadowing false
+skinparam component {
+  BackgroundColor white
+  BorderColor #555555
+  ArrowColor #555555
+}
+
+rectangle "Conteneur Docker" {
+  component "server.js" as Server
+  component "MusicService" as Service
+  () "IMusicProvider" as IMP
+  component "AppleRSSProvider" as Apple
+  component "DeezerProvider" as Deezer
+}
+
+component "Apple Music RSS" as AppleExt <<external>>
+component "Deezer API" as DeezerExt <<external>>
+
+Server ..> Service : getTop(nom)
+Service ..> IMP : getTop(10)
+IMP -- Apple
+IMP -- Deezer
+Apple ..> AppleExt : HTTPS / JSON
+Deezer ..> DeezerExt : HTTPS / JSON
+@enduml
